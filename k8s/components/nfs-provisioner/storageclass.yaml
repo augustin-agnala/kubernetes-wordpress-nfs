@@ -1,0 +1,17 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs-client
+provisioner: lab.example/nfs-subdir
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+mountOptions:
+  - nfsvers=4.1
+  - hard
+  - timeo=600
+parameters:
+  # Répertoire nommé <namespace>-<pvc> : lisible côté serveur NFS
+  pathPattern: "${.PVC.namespace}-${.PVC.name}"
+  # Avec reclaimPolicy Retain, archiveOnDelete n'est pas utilisé ; gardé explicite
+  archiveOnDelete: "true"

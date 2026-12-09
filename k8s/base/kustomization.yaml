@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: wordpress
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: wordpress
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - mariadb.yaml
+  - wordpress-pvc.yaml
+  - phpfpm.yaml
+  - web.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
+
+# Secret généré depuis un fichier local ignoré par git :
+#   cp secrets.env.example secrets.env   puis remplacer les valeurs
+secretGenerator:
+  - name: wordpress-db
+    envs:
+      - secrets.env
+    options:
+      disableNameSuffixHash: false
+
+images:
+  - name: wp-mariadb
+    newTag: "1.0"
+  - name: wp-phpfpm
+    newTag: "1.0"
+  - name: wp-apache
+    newTag: "1.0"

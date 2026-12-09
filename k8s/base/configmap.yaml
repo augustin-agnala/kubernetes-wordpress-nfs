@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wordpress-config
+data:
+  DB_HOST: mariadb
+  DB_NAME: wordpress
+  DB_USER: wordpress
+  PHP_FPM_HOST: phpfpm
+  PHP_FPM_PORT: "9000"

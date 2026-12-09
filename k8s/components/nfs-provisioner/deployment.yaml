@@ -1,0 +1,45 @@
+# Adresse et chemin de l'export : à adapter (ici le serveur NFS fictif du Vagrantfile).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nfs-client-provisioner
+  namespace: nfs-provisioner
+  labels:
+    app.kubernetes.io/name: nfs-client-provisioner
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nfs-client-provisioner
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nfs-client-provisioner
+    spec:
+      serviceAccountName: nfs-client-provisioner
+      containers:
+        - name: nfs-client-provisioner
+          image: registry.k8s.io/sig-storage/nfs-subdir-external-provisioner:v4.0.2
+          env:
+            - name: PROVISIONER_NAME
+              value: lab.example/nfs-subdir
+            - name: NFS_SERVER
+              value: 10.20.0.40
+            - name: NFS_PATH
+              value: /srv/nfs/k8s/dynamic
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: nfs-root
+              mountPath: /persistentvolumes
+      volumes:
+        - name: nfs-root
+          nfs:
+            server: 10.20.0.40
+            path: /srv/nfs/k8s/dynamic

@@ -1,0 +1,54 @@
+# Flux autorisés : extérieur -> web:80, web -> phpfpm:9000, phpfpm -> mariadb:3306.
+# Attention : Flannel n'applique pas les NetworkPolicy ; il faut un CNI qui les gère
+# (Calico, Cilium). Sur le cluster Flannel du projet, ces objets sont acceptés mais inertes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-anywhere
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  ingress:
+    - ports:
+        - port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phpfpm-from-web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: phpfpm
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - port: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mariadb-from-phpfpm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mariadb
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: phpfpm
+      ports:
+        - port: 3306

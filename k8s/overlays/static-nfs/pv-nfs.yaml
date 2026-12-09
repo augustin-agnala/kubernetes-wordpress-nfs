@@ -1,0 +1,41 @@
+# Volumes statiques sur le serveur NFS (adresse fictive du Vagrantfile).
+# claimRef réserve chaque volume à sa PVC : pas de liaison croisée possible.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wordpress-mariadb-data
+  labels:
+    app.kubernetes.io/name: mariadb
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes: ["ReadWriteOnce"]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-static
+  mountOptions: ["nfsvers=4.1", "hard", "timeo=600"]
+  claimRef:
+    namespace: wordpress
+    name: data-mariadb-0
+  nfs:
+    server: 10.20.0.40
+    path: /srv/nfs/k8s/mariadb
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wordpress-files
+  labels:
+    app.kubernetes.io/name: wordpress
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes: ["ReadWriteMany"]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-static
+  mountOptions: ["nfsvers=4.1", "hard", "timeo=600"]
+  claimRef:
+    namespace: wordpress
+    name: wordpress-files
+  nfs:
+    server: 10.20.0.40
+    path: /srv/nfs/k8s/wordpress

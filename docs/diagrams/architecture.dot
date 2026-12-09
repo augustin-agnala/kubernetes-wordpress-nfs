@@ -1,0 +1,41 @@
+// WordPress sur Kubernetes : trois tiers, stockage NFS (adressage fictif)
+digraph architecture {
+  graph [rankdir=TB, bgcolor="white", fontname="Inter", fontsize=13, nodesep=0.45, ranksep=0.6, splines=spline, pad=0.3, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=12, color="#334155", fillcolor="#F1F5F9", penwidth=1.1, margin="0.16,0.10"];
+  edge  [color="#475569", penwidth=1.2, arrowsize=0.7, fontname="Inter", fontsize=11, fontcolor="#334155"];
+
+  user [label="Navigateur"];
+
+  subgraph cluster_k8s {
+    label="Cluster kubeadm 1.30 : cp1 (plan de contrôle), worker1, worker2, Flannel"; labeljust=l; color="#94A3B8"; penwidth=0.8; fontname="Inter"; fontsize=12; style="rounded";
+
+    svc_web [label="Service web\nNodePort 30080\n(ou Ingress wordpress.lab.example)", fillcolor="#E0F2FE"];
+
+    subgraph cluster_ns {
+      label="namespace wordpress"; labeljust=r; color="#94A3B8"; penwidth=0.8; style="rounded,dashed";
+      web    [label="Deployment web\n2 pods Apache 2.4\nfichiers en lecture seule", fillcolor="#DCFCE7"];
+      php    [label="Deployment phpfpm\n2 pods PHP-FPM 8.3\nWordPress", fillcolor="#DCFCE7"];
+      db     [label="StatefulSet mariadb\n1 pod MariaDB\nService headless", fillcolor="#DCFCE7"];
+      pvc_wp [label="PVC wordpress-files\nRWX 10 Gi", fillcolor="#FEF3C7"];
+      pvc_db [label="PVC data-mariadb-0\nRWO 5 Gi", fillcolor="#FEF3C7"];
+      cfg    [label="ConfigMap + Secret\n(généré par kustomize)"];
+    }
+  }
+
+  nfs [label="Serveur NFS (VM dédiée, 10.20.0.40)\nNFSv4.1, export limité à 10.20.0.0/24\n/srv/nfs/k8s/{wordpress, mariadb, dynamic}", fillcolor="#FEF3C7"];
+
+  user -> svc_web [label=" HTTP"];
+  svc_web -> web;
+  web -> php [label=" FastCGI :9000"];
+  php -> db [label=" SQL :3306"];
+  web -> pvc_wp [style=dashed, arrowhead=none];
+  php -> pvc_wp [style=dashed, arrowhead=none];
+  db -> pvc_db [style=dashed, arrowhead=none];
+  cfg -> php [style=dotted, arrowhead=none];
+  cfg -> db [style=dotted, arrowhead=none];
+  pvc_wp -> nfs [label=" montage NFS"];
+  pvc_db -> nfs;
+
+  { rank=same; web; php; db; }
+  { rank=same; pvc_wp; pvc_db; }
+}

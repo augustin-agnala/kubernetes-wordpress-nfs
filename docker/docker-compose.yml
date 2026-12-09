@@ -1,0 +1,61 @@
+# Partie Docker du projet : les trois images sur un seul hôte, avant Kubernetes.
+#   cp .env.example .env && docker compose up -d --build   puis http://localhost:8080
+
+services:
+  db:
+    build: ./mariadb
+    image: wp-mariadb:local
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?à définir dans .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-wordpress}
+      MYSQL_USER: ${MYSQL_USER:-wordpress}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  phpfpm:
+    build: ./php-fpm
+    image: wp-phpfpm:local
+    environment:
+      DB_HOST: db
+      DB_NAME: ${MYSQL_DATABASE:-wordpress}
+      DB_USER: ${MYSQL_USER:-wordpress}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+    volumes:
+      - wp-files:/var/www/html
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./apache
+    image: wp-apache:local
+    environment:
+      PHP_FPM_HOST: phpfpm
+      PHP_FPM_PORT: "9000"
+    ports:
+      - "8080:80"
+    volumes:
+      - wp-files:/var/www/html:ro
+    networks: [frontend, backend]
+    depends_on: [phpfpm]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  wp-files:
+
+networks:
+  frontend:
+  backend:
+    internal: true

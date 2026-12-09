@@ -1,0 +1,10 @@
+# Variante ajoutée à la publication, par défaut : StorageClass nfs-client et provisionneur nfs-subdir.
+#   kubectl apply -k k8s/overlays/dynamic-nfs
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/nfs-provisioner

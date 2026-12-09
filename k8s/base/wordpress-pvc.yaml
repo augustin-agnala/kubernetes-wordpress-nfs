@@ -1,0 +1,11 @@
+# Fichiers WordPress partagés entre PHP-FPM (écriture) et Apache (lecture) : RWX, donc NFS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wordpress-files
+spec:
+  accessModes: ["ReadWriteMany"]
+  storageClassName: nfs-client
+  resources:
+    requests:
+      storage: 10Gi

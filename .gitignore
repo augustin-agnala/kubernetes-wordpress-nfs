@@ -1,0 +1,9 @@
+# Secrets locaux
+k8s/base/secrets.env
+docker/.env
+.env
+.kube-join.sh
+*.pem
+*.key
+# Vagrant
+.vagrant/

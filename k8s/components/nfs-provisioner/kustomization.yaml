@@ -1,0 +1,10 @@
+# Provisionnement dynamique : nfs-subdir-external-provisioner crée un sous-répertoire
+# de l'export NFS pour chaque PVC de la classe "nfs-client".
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - deployment.yaml
+  - storageclass.yaml

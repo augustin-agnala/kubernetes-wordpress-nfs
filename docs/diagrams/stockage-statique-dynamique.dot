@@ -1,0 +1,32 @@
+// Deux façons de lier une PVC à l'export NFS : PV statiques ou provisionneur nfs-subdir
+digraph stockage {
+  graph [rankdir=TB, bgcolor="white", fontname="Inter", fontsize=13, nodesep=0.5, ranksep=0.5, splines=spline, pad=0.3, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Inter", fontsize=12, color="#334155", fillcolor="#F1F5F9", penwidth=1.1, margin="0.16,0.10"];
+  edge  [color="#475569", penwidth=1.2, arrowsize=0.7, fontname="Inter", fontsize=11, fontcolor="#334155"];
+
+  subgraph cluster_static {
+    label="overlays/static-nfs (projet d'origine)"; labeljust=l; color="#94A3B8"; penwidth=0.8; fontname="Inter"; fontsize=12; style="rounded";
+    s_admin [label="Administrateur\nécrit pv-nfs.yaml"];
+    s_pv    [label="PersistentVolume\nclasse nfs-static, Retain\nclaimRef vers la PVC", fillcolor="#E0F2FE"];
+    s_pvc   [label="PVC wordpress-files\nclasse nfs-static", fillcolor="#FEF3C7"];
+    s_dir   [label="Export /srv/nfs/k8s/wordpress\ncréé par setup-nfs-server.sh", fillcolor="#FEF3C7"];
+    s_admin -> s_pv [label=" crée à l'avance"];
+    s_pvc -> s_pv [label=" liaison"];
+    s_pv -> s_dir [label=" pointe vers"];
+  }
+
+  subgraph cluster_dynamic {
+    label="overlays/dynamic-nfs (ajoutée à la publication)"; labeljust=l; color="#94A3B8"; penwidth=0.8; fontname="Inter"; fontsize=12; style="rounded";
+    d_pvc  [label="PVC wordpress-files\nclasse nfs-client", fillcolor="#FEF3C7"];
+    d_sc   [label="StorageClass nfs-client\nNFSv4.1, Retain", fillcolor="#E0F2FE"];
+    d_prov [label="nfs-subdir-external-provisioner\n(namespace nfs-provisioner)", fillcolor="#DCFCE7"];
+    d_pv   [label="PersistentVolume\ncréé et lié à la PVC", fillcolor="#E0F2FE"];
+    d_dir  [label="Sous-répertoire\n/srv/nfs/k8s/dynamic/wordpress-wordpress-files", fillcolor="#FEF3C7"];
+    d_pvc -> d_sc [label=" demande"];
+    d_sc -> d_prov [label=" délègue"];
+    d_prov -> d_pv [label=" crée le répertoire\n puis le PV"];
+    d_pv -> d_dir [label=" pointe vers"];
+  }
+
+  { rank=same; s_admin; d_pvc; }
+}

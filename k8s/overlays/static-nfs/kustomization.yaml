@@ -1,0 +1,24 @@
+# Variante du projet d'origine : PersistentVolume NFS créés à la main, liés aux PVC.
+#   kubectl apply -k k8s/overlays/static-nfs
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - pv-nfs.yaml
+
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      name: wordpress-files
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: nfs-static
+  - target:
+      kind: StatefulSet
+      name: mariadb
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: nfs-static
